@@ -1,0 +1,42 @@
+import joblib
+import pandas as pd
+import streamlit as st
+
+FEATURES = ["pclass", "sex", "age", "fare"]
+
+
+@st.cache_resource
+def load_classifier():
+ return joblib.load("model.joblib")
+
+
+st.set_page_config(page_title="Titanic Survival Predictor", page_icon="🚢")
+st.title("Titanic Passenger Survival Estimator")
+st.write(
+ "Educational app powered by a Decision Tree trained on Titanic passenger records "
+ "(`pclass`, `sex`, `age`, and `fare`)."
+)
+
+pclass = st.selectbox("Passenger Class", options=[1, 2, 3], index=0)
+sex_label = st.radio("Sex", options=["female", "male"], horizontal=True)
+age = st.slider("Age (years)", min_value=1, max_value=80, value=28)
+fare = st.slider("Fare Paid (USD)", min_value=0, max_value=500, value=35)
+
+if st.button("Predict Survival"):
+ try:
+ model = load_classifier()
+ except FileNotFoundError:
+ st.error("`model.joblib` was not found in the app folder. Place `model.joblib` next to `app.py`.")
+ st.stop()
+
+ sex_encoded = 1 if sex_label == "female" else 0
+ input_df = pd.DataFrame(
+ [[pclass, sex_encoded, age, fare]],
+ columns=FEATURES,
+ )
+
+ prob = model.predict_proba(input_df)[0][1]
+ st.metric("Estimated Survival Probability", f"{prob:.1%}")
+ st.caption(
+ "Educational example based on historical Titanic data; not real-world advice."
+ )
